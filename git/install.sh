@@ -24,10 +24,21 @@ else
   success "Linked ~/.gitconfig.managed"
 fi
 
-# 2. Replace old ~/.gitconfig symlink with a real file
+# 2. Replace the old ~/.gitconfig symlink into this repo (or a dangling one) with a real file.
+#    A link elsewhere is someone else's (e.g. a devcontainer keeping ~/.gitconfig on the host): keep it.
 if [ -L "$GITCONFIG" ]; then
-  rm "$GITCONFIG"
-  info "Removed old ~/.gitconfig symlink"
+  case "$(readlink "$GITCONFIG")" in
+    "$DOTFILES"/*)
+      rm "$GITCONFIG"
+      info "Removed old ~/.gitconfig symlink"
+      ;;
+    *)
+      if [ ! -e "$GITCONFIG" ]; then
+        rm "$GITCONFIG"
+        info "Removed dangling ~/.gitconfig symlink"
+      fi
+      ;;
+  esac
 fi
 
 if [ ! -f "$GITCONFIG" ]; then
