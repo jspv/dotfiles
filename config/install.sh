@@ -10,11 +10,26 @@ CONFIG_DIR="$(pwd -P)"
 
 . "$CONFIG_DIR/../script/lib.sh"
 
-mkdir -p "$HOME/.config"
+DOTFILES_DIR="$(cd "$CONFIG_DIR/.." && pwd -P)"
 
-# If ~/.config is a symlink (old approach), migrate to per-subdir symlinks.
-# Move existing app data out of the repo into the real ~/.config first.
+# Is ~/.config the old approach's symlink into this repo (or a dangling link)? A link elsewhere
+# is someone else's (e.g. a devcontainer keeping ~/.config on the host): use it as it is.
+old_repo_link=false
 if [[ -L "$HOME/.config" ]]; then
+  if [[ ! -e "$HOME/.config" ]]; then
+    old_repo_link=true
+  else
+    case "$(cd "$HOME/.config" && pwd -P)/" in
+      "$DOTFILES_DIR"/*) old_repo_link=true ;;
+    esac
+  fi
+fi
+
+[[ "$old_repo_link" == true ]] || mkdir -p "$HOME/.config"
+
+# If ~/.config is the old symlink into this repo, migrate to per-subdir symlinks.
+# Move existing app data out of the repo into the real ~/.config first.
+if [[ "$old_repo_link" == true ]]; then
   old_target="$(readlink "$HOME/.config")"
   echo "Migrating ~/.config from directory symlink to per-subdir symlinks"
   rm "$HOME/.config"
