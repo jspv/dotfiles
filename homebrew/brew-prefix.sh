@@ -69,4 +69,9 @@ dotfiles_brew_shellenv () {
   if [ -z "${HOMEBREW_CASK_OPTS:-}" ] && [ ! -w /Applications ]; then
     export HOMEBREW_CASK_OPTS="--appdir=$HOME/Applications"
   fi
+
+  # Abort stalled downloads instead of hanging (see homebrew/curlrc).
+  if [ -z "${HOMEBREW_CURLRC:-}" ] && [ -f "$HOME/.dotfiles/homebrew/curlrc" ]; then
+    export HOMEBREW_CURLRC="$HOME/.dotfiles/homebrew/curlrc"
+  fi
 }

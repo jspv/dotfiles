@@ -14,31 +14,17 @@ export DOTFILES_NO_NET=0
 
 . "$dotfilesDirectory/homebrew/brew-prefix.sh"
 
-# Pick the Brewfile for this machine (sets $brewfile, used by bundle and --dump):
-#   1. ~/.Brewfile.local          per-machine override
-#   2. homebrew/Brewfile.per-user Homebrew outside /opt/homebrew or /usr/local:
-#                                 bottles don't relocate there, so nearly
-#                                 everything compiles; this set stays small.
-#                                 (--dump writes ~/.Brewfile.local instead.)
-#   3. homebrew/Brewfile          everything else
-select_brewfile() {
-	local dumping=${1:-}
-	if [[ -f "$HOME/.Brewfile.local" ]]; then
-		brewfile="$HOME/.Brewfile.local"
-		return
-	fi
-	dotfiles_find_brew || true
-	case "$BREW_PREFIX" in
-		""|/opt/homebrew|/usr/local)
-			brewfile="$dotfilesDirectory/homebrew/Brewfile" ;;
-		*)
-			if [[ -n "$dumping" ]]; then
-				brewfile="$HOME/.Brewfile.local"
-			else
-				brewfile="$dotfilesDirectory/homebrew/Brewfile.per-user"
-			fi ;;
-	esac
-}
+# Brewfile for this machine (used by bundle and --dump): a per-machine
+# ~/.Brewfile.local overrides the shared homebrew/Brewfile.
+if [[ -f "$HOME/.Brewfile.local" ]]; then
+	brewfile="$HOME/.Brewfile.local"
+else
+	brewfile="$dotfilesDirectory/homebrew/Brewfile"
+fi
+
+# Abort stalled downloads so curl retries and Homebrew falls back to
+# mirrors, instead of hanging forever (Homebrew's curl has no stall timeout).
+export HOMEBREW_CURLRC="${HOMEBREW_CURLRC:-$dotfilesDirectory/homebrew/curlrc}"
 
 displayUsageAndExit() {
 	echo "dot -- dotfiles management"
@@ -48,7 +34,7 @@ displayUsageAndExit() {
 	echo "Options:"
 	echo "  -e, --edit    Open dotfiles directory for editing"
 	echo "  -d, --dump    Dump current Homebrew packages to Brewfile"
-	echo "                (~/.Brewfile.local if it exists or Homebrew is per-user)"
+	echo "                (~/.Brewfile.local instead, if it exists)"
 	echo "  --no-net      Skip network-dependent steps"
 	echo "  -h, --help    Show this help message and exit"
 	exit
@@ -64,7 +50,6 @@ while test $# -gt 0; do
 			exit
 			;;
 		"-d"|"--dump")
-			select_brewfile dump
 			echo "› Dumping Homebrew packages to $brewfile"
 			brew bundle dump --file="$brewfile" --force --no-vscode
 			echo "  Updated $brewfile"
@@ -103,8 +88,8 @@ fi
 "$DOTFILES/homebrew/install.sh" 2>&1
 
 # Upgrade homebrew if available (finds /opt/homebrew, /usr/local or ~/homebrew)
+bundle_failed=0
 if dotfiles_brew_shellenv; then
-  select_brewfile
   # Go through the wrapper so pyenv shims are stripped from PATH
   echo "› brew update"
   "$DOTFILES/bin/brew" update
@@ -114,10 +99,20 @@ if dotfiles_brew_shellenv; then
     echo "› brew bundle ($brewfile)"
     # --verbose: without it brew bundle buffers all output (downloads included)
     # and prints nothing until an install finishes or fails.
-    "$DOTFILES/bin/brew" bundle --verbose --file="$brewfile"
+    # A failed package must not stop the remaining installers below; report
+    # it at the end instead. Re-running dot retries only what's missing.
+    if ! "$DOTFILES/bin/brew" bundle --verbose --file="$brewfile"; then
+      bundle_failed=1
+      echo "! brew bundle had failures (see above); continuing with installers"
+    fi
   fi
 fi
 
 # Install any necessary software
 echo "› $DOTFILES/script/install"
 "$DOTFILES/script/install"
+
+if [[ "$bundle_failed" == 1 ]]; then
+  echo "! Some Homebrew packages failed to install; re-run dot to retry them."
+  exit 1
+fi

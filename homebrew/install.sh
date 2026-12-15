@@ -8,8 +8,7 @@
 #     anywhere" install into ${DOTFILES_BREW_PREFIX:-~/homebrew}, no sudo.
 #     Bottles are built for /opt/homebrew (13 chars) and can only be
 #     relocated to a prefix no longer than that, so almost every formula
-#     compiles from source in ~/homebrew. bin/dot therefore installs the
-#     small homebrew/Brewfile.per-user there instead of the full Brewfile.
+#     compiles from source in ~/homebrew: the first `dot` run takes hours.
 
 # Only run on macOS
 if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -66,5 +65,5 @@ chmod -R go-w "$prefix/share/zsh" 2>/dev/null
 echo "  Homebrew installed at $prefix."
 echo "  Note: prebuilt bottles only relocate to prefixes of <= 13 characters"
 echo "  (like /opt/homebrew), so most formulae will compile from source here."
-echo "  dot will install the small homebrew/Brewfile.per-user set here (override: ~/.Brewfile.local)."
+echo "  The first full Brewfile install will take hours. Override per machine with ~/.Brewfile.local."
 exit 0
