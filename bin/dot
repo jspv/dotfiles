@@ -12,6 +12,15 @@ dotfilesDirectory="$(cd "$( dirname "$parentDirectory" )" && pwd -P)"
 
 export DOTFILES_NO_NET=0
 
+# A per-machine ~/.Brewfile.local replaces the shared Brewfile (both for
+# `brew bundle` and for --dump). Use it on machines that can't use the full
+# set, e.g. a per-user ~/homebrew where most formulae compile from source.
+if [[ -f "$HOME/.Brewfile.local" ]]; then
+	brewfile="$HOME/.Brewfile.local"
+else
+	brewfile="$dotfilesDirectory/homebrew/Brewfile"
+fi
+
 displayUsageAndExit() {
 	echo "dot -- dotfiles management"
 	echo ""
@@ -20,6 +29,7 @@ displayUsageAndExit() {
 	echo "Options:"
 	echo "  -e, --edit    Open dotfiles directory for editing"
 	echo "  -d, --dump    Dump current Homebrew packages to Brewfile"
+	echo "                (~/.Brewfile.local instead, if it exists)"
 	echo "  --no-net      Skip network-dependent steps"
 	echo "  -h, --help    Show this help message and exit"
 	exit
@@ -35,9 +45,9 @@ while test $# -gt 0; do
 			exit
 			;;
 		"-d"|"--dump")
-			echo "› Dumping Homebrew packages to Brewfile"
-			brew bundle dump --file="$dotfilesDirectory/homebrew/Brewfile" --force --no-vscode
-			echo "  Updated $dotfilesDirectory/homebrew/Brewfile"
+			echo "› Dumping Homebrew packages to $brewfile"
+			brew bundle dump --file="$brewfile" --force --no-vscode
+			echo "  Updated $brewfile"
 			exit
 			;;
 		"--no-net")
@@ -80,9 +90,11 @@ if dotfiles_brew_shellenv; then
   "$DOTFILES/bin/brew" update
 
   # Install packages from Brewfile
-  if [[ -f "$dotfilesDirectory/homebrew/Brewfile" ]]; then
-    echo "› brew bundle"
-    "$DOTFILES/bin/brew" bundle --file="$dotfilesDirectory/homebrew/Brewfile"
+  if [[ -f "$brewfile" ]]; then
+    echo "› brew bundle ($brewfile)"
+    # --verbose: without it brew bundle buffers all output (downloads included)
+    # and prints nothing until an install finishes or fails.
+    "$DOTFILES/bin/brew" bundle --verbose --file="$brewfile"
   fi
 fi
 

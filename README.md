@@ -93,7 +93,7 @@ For every interactive shell, `homebrew/path.zsh` runs `brew shellenv` to put Hom
 
 `homebrew/brew-prefix.sh` is the one place that finds Homebrew; `bin/brew`, `bin/dot`, `homebrew/install.sh`, `script/lib.sh`, `bash_profile` and the zsh `path.zsh` files all use it. Search order: `$HOMEBREW_PREFIX` → `/opt/homebrew` → `/usr/local` → `$DOTFILES_BREW_PREFIX` (default `~/homebrew`) → any real `brew` on `$PATH`.
 
-If no Homebrew is found, `homebrew/install.sh` runs the official installer for admin users. For non-admin users, or when `DOTFILES_BREW_PREFIX` is set, it unpacks Homebrew into `${DOTFILES_BREW_PREFIX:-~/homebrew}` without sudo (needs the Xcode Command Line Tools). Homebrew has no prebuilt bottles for a non-standard prefix, so many formulae build from source there. When `/Applications` isn't writable, casks go to `~/Applications`, and the Brewfile skips casks that need admin (`.pkg` or system installs).
+If no Homebrew is found, `homebrew/install.sh` runs the official installer for admin users. For non-admin users, or when `DOTFILES_BREW_PREFIX` is set, it unpacks Homebrew into `${DOTFILES_BREW_PREFIX:-~/homebrew}` without sudo (needs the Xcode Command Line Tools). Bottles are built for `/opt/homebrew` and only relocate to a prefix of 13 characters or fewer, so in `~/homebrew` nearly every formula compiles from source. On such machines, create a trimmed `~/.Brewfile.local`: `dot` (and `dot --dump` / `brewsave`) use it instead of `homebrew/Brewfile`. When `/Applications` isn't writable, casks go to `~/Applications`, and the Brewfile skips casks that need admin (`.pkg` or system installs).
 
 ### Adding PATH Entries
 
