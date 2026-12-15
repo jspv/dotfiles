@@ -1,15 +1,16 @@
 #!/bin/bash
 # Brew wrapper: strips pyenv shims from PATH to prevent conflicts
 
-# Auto-detect brew location
-if [ -x /opt/homebrew/bin/brew ]; then
-  BREW_BIN="/opt/homebrew/bin/brew"
-elif [ -x /usr/local/bin/brew ]; then
-  BREW_BIN="/usr/local/bin/brew"
-else
+# Locate the real brew (see homebrew/brew-prefix.sh). ~/bin is a symlink to
+# the repo's bin/, so resolve it physically to find the repo.
+DOTFILES_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+. "$DOTFILES_DIR/homebrew/brew-prefix.sh"
+
+if ! dotfiles_find_brew; then
   # Silently exit — this wrapper is on PATH even on systems without Homebrew
   exit 1
 fi
+BREW_BIN="$BREW_PREFIX/bin/brew"
 
 if command -v pyenv >/dev/null 2>&1; then
   /usr/bin/env PATH="${PATH//$(pyenv root)\/shims:/}" "$BREW_BIN" "$@"

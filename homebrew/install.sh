@@ -2,22 +2,64 @@
 #
 # Homebrew
 #
-# This installs some of the common dependencies needed (or at least desired)
-# using Homebrew.
+# Installs Homebrew on macOS if it isn't already present.
+#   - Admin users: the official installer (/opt/homebrew or /usr/local).
+#   - Non-admin users, or when DOTFILES_BREW_PREFIX is set: an "untar
+#     anywhere" install into ${DOTFILES_BREW_PREFIX:-~/homebrew}, no sudo.
+#     Homebrew doesn't ship bottles for non-default prefixes, so many
+#     formulae will build from source there.
 
 # Only run on macOS
 if [[ "$(uname -s)" != "Darwin" ]]; then
   exit 0
 fi
 
-# Check for Homebrew
-# Check for the actual brew binary, not command -v (which finds the ~/bin wrapper)
-if ! [[ -x /opt/homebrew/bin/brew || -x /usr/local/bin/brew ]]
-then
-  echo "  Installing Homebrew for you."
+DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+. "$DOTFILES_DIR/homebrew/brew-prefix.sh"
 
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
+if dotfiles_find_brew; then
+  exit 0
 fi
 
+if [[ "${DOTFILES_NO_NET:-0}" == "1" ]]; then
+  echo "  Homebrew not found; skipping install (--no-net)."
+  exit 0
+fi
+
+is_admin () {
+  id -Gn | tr ' ' '\n' | grep -qx admin
+}
+
+if [[ -z "${DOTFILES_BREW_PREFIX:-}" ]] && is_admin; then
+  echo "  Installing Homebrew (official installer)."
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  exit 0
+fi
+
+prefix="$DOTFILES_USER_BREW_PREFIX"
+echo "  Installing Homebrew for this user only, into $prefix."
+
+if ! xcode-select -p &>/dev/null; then
+  echo "  Xcode Command Line Tools are missing (needed for git and builds)."
+  echo "  Run: xcode-select --install   — then re-run dot."
+  exit 1
+fi
+
+if [[ -e "$prefix" && -n "$(ls -A "$prefix" 2>/dev/null)" ]]; then
+  echo "  $prefix exists and is not empty, but has no Homebrew in it. Leaving it alone."
+  exit 1
+fi
+
+mkdir -p "$prefix" || exit 1
+if ! curl -fsSL https://github.com/Homebrew/brew/tarball/HEAD | tar xz --strip-components 1 -C "$prefix"; then
+  echo "  Download failed; removing partial install at $prefix."
+  rm -rf "$prefix"
+  exit 1
+fi
+
+eval "$("$prefix/bin/brew" shellenv)"
+brew update --force --quiet
+chmod -R go-w "$prefix/share/zsh" 2>/dev/null
+
+echo "  Homebrew installed at $prefix."
 exit 0

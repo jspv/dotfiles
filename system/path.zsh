@@ -7,14 +7,10 @@ typeset -gU cdpath fpath mailpath path
 path=(
   $HOME/.local/bin(N)
   $HOME/bin(N)
-  /opt/{homebrew,local}/{,s}bin(N)
+  ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/bin}
+  ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/sbin}
+  /opt/local/{,s}bin(N)
   /usr/local/{,s}bin(N)
   $path
 )
-
-# Add brew-dependent paths if brew is available
-if [[ -x /opt/homebrew/bin/brew ]]; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-elif [[ -x /usr/local/bin/brew ]]; then
-  eval "$(/usr/local/bin/brew shellenv)"
-fi
+# Homebrew's shellenv runs in homebrew/path.zsh (sourced before this file).

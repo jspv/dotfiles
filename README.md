@@ -80,14 +80,20 @@ PATH is set in `prezto/zprofile.symlink` (which becomes `~/.zprofile`), loaded o
 ```
 ~/.local/bin              # Per-machine generated scripts
 ~/bin                     # Repo's bin/ directory (symlinked)
-/opt/homebrew/{,s}bin     # Homebrew (Apple Silicon)
-/usr/local/{,s}bin        # Homebrew (Intel) or system
+$HOMEBREW_PREFIX/{,s}bin  # Homebrew: /opt/homebrew, /usr/local or ~/homebrew
+/usr/local/{,s}bin        # System
 /usr/{,s}bin              # System
 ```
 
 If Homebrew is available, brew-managed npm and ruby binaries are also added.
 
-For non-login interactive shells (e.g. shells opened inside tmux or editors), `homebrew/path.zsh` runs `brew shellenv` to ensure Homebrew is on PATH.
+For every interactive shell, `homebrew/path.zsh` runs `brew shellenv` to put Homebrew on PATH.
+
+### Homebrew location
+
+`homebrew/brew-prefix.sh` is the one place that finds Homebrew; `bin/brew`, `bin/dot`, `homebrew/install.sh`, `script/lib.sh`, `bash_profile` and the zsh `path.zsh` files all use it. Search order: `$HOMEBREW_PREFIX` → `/opt/homebrew` → `/usr/local` → `$DOTFILES_BREW_PREFIX` (default `~/homebrew`) → any real `brew` on `$PATH`.
+
+If no Homebrew is found, `homebrew/install.sh` runs the official installer for admin users. For non-admin users, or when `DOTFILES_BREW_PREFIX` is set, it unpacks Homebrew into `${DOTFILES_BREW_PREFIX:-~/homebrew}` without sudo (needs the Xcode Command Line Tools). Homebrew has no prebuilt bottles for a non-standard prefix, so many formulae build from source there. When `/Applications` isn't writable, casks go to `~/Applications`, and the Brewfile skips casks that need admin (`.pkg` or system installs).
 
 ### Adding PATH Entries
 
@@ -200,7 +206,7 @@ echo '{"cwd":"/tmp","model":{"display_name":"X"},"rate_limits":{"five_hour":{"us
 
 Scripts detect the OS and adapt:
 
-- **macOS** (ARM + Intel): Homebrew paths auto-detected (`/opt/homebrew` vs `/usr/local`), `macos/set-defaults.sh` applies Terminal fonts and iTerm2 preferences.
+- **macOS** (ARM + Intel): Homebrew auto-detected (`/opt/homebrew`, `/usr/local` or per-user `~/homebrew`; see above), `macos/set-defaults.sh` applies Terminal fonts and iTerm2 preferences.
 - **Linux**: Homebrew install skipped, `dircolors` loaded for terminal colors, iterm2 shell integration safely skipped (self-guarded with an `$OSTYPE` check).
 
 ## Writing install.sh Scripts
@@ -272,6 +278,6 @@ Initialize with `git submodule update --init --recursive` (or the git alias `git
 - **Prezto is a submodule** — lives at `prezto/prezto` in the repo, symlinked to `~/.zprezto` by `prezto/install.sh`. Initialized automatically by `git submodule update --init --recursive`
 - **`script/install` uses maxdepth 2** — `install.sh` files deeper than 2 directory levels won't be discovered
 - **`*/*.zsh` is one level deep** — files in nested subdirs (e.g. `vim/vim.symlink/bundle/`) are not auto-sourced
-- **`bin/brew` wrapper** — strips pyenv shims from PATH before calling the real `brew` binary
+- **`bin/brew` wrapper** — finds the real `brew` (via `homebrew/brew-prefix.sh`) and strips pyenv shims from PATH before calling it
 - **Brewfile** — `homebrew/Brewfile` is tracked; `dot` runs `brew bundle` on it (macOS only). Add new Homebrew dependencies there
 - **Devcontainer safe** — repo can be bind-mounted into containers; each environment runs `script/bootstrap` independently; generated scripts go to `~/.local/bin`, not into the repo

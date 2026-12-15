@@ -54,12 +54,12 @@ brew "rust"
 brew "showkey"
 brew "tcl-tk"
 brew "trash"
-cask "blackhole-2ch"
+cask "blackhole-2ch" if File.writable?("/Applications") # needs admin (pkg/system install)
 cask "codex"
 cask "font-meslo-lg-nerd-font"
-cask "git-credential-manager"
+cask "git-credential-manager" if File.writable?("/Applications") # needs admin (pkg/system install)
 cask "monitorcontrol"
 # Skip if Podman Desktop was installed directly (app present but not brew-managed);
 # brew would fail with "already an App at ..." on every run.
-cask "podman-desktop" unless File.exist?("/Applications/Podman Desktop.app") && !Dir.exist?("#{ENV.fetch("HOMEBREW_PREFIX", "/opt/homebrew")}/Caskroom/podman-desktop")
-cask "proxy-audio-device"
+cask "podman-desktop" unless (File.exist?("/Applications/Podman Desktop.app") || File.exist?(File.expand_path("~/Applications/Podman Desktop.app"))) && !Dir.exist?("#{ENV.fetch("HOMEBREW_PREFIX", "/opt/homebrew")}/Caskroom/podman-desktop")
+cask "proxy-audio-device" if File.writable?("/Applications") # needs admin (pkg/system install)

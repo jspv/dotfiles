@@ -17,13 +17,6 @@
 #  ---------------------------------------------------------------------------
 
 
-if command -v brew &>/dev/null; then
-  if [ -f "$(brew --prefix)/etc/bash_completion" ]; then
-    . "$(brew --prefix)/etc/bash_completion"
-  fi
-fi
-
-
 if [ -f ~/.bash_aliases ]; then
   . ~/.bash_aliases
 fi
@@ -64,6 +57,15 @@ unset file;
   export PATH="$HOME/.dotfiles/bin:$PATH"
   export PATH="$HOME/bin:$PATH"
   export PATH="$HOME/.local/bin:$PATH"
+
+#   Homebrew (/opt/homebrew, /usr/local or per-user ~/homebrew)
+#   ------------------------------------------------------------
+if [ -f "$HOME/.dotfiles/homebrew/brew-prefix.sh" ]; then
+  . "$HOME/.dotfiles/homebrew/brew-prefix.sh"
+  if dotfiles_brew_shellenv && [ -f "$HOMEBREW_PREFIX/etc/bash_completion" ]; then
+    . "$HOMEBREW_PREFIX/etc/bash_completion"
+  fi
+fi
 
 #   Set Default Editor (change 'Nano' to the editor of your choice)
 #   ------------------------------------------------------------

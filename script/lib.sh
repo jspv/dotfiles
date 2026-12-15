@@ -81,10 +81,11 @@ persist_proxy () {
 pkg_install () {
   # Install one or more packages using the platform's package manager.
   # Usage: pkg_install cowsay fortune uv
-  if [[ -x /opt/homebrew/bin/brew ]]; then
-    /opt/homebrew/bin/brew install "$@"
-  elif [[ -x /usr/local/bin/brew ]]; then
-    /usr/local/bin/brew install "$@"
+  local _lib_dir
+  _lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+  . "$_lib_dir/homebrew/brew-prefix.sh"
+  if dotfiles_find_brew; then
+    "$BREW_PREFIX/bin/brew" install "$@"
   elif command -v apt-get &>/dev/null; then
     sudo apt-get install -y "$@"
   elif command -v dnf &>/dev/null; then

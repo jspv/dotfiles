@@ -1,7 +1,6 @@
-# Ensure Homebrew is on PATH in non-login interactive shells.
-# Login shells get this from zprofile; this covers the rest.
-if [[ -x /opt/homebrew/bin/brew ]]; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-elif [[ -x /usr/local/bin/brew ]]; then
-  eval "$(/usr/local/bin/brew shellenv)"
-fi
+# Put Homebrew on PATH for every interactive shell (login or not).
+# Locates /opt/homebrew, /usr/local or a per-user ~/homebrew; see brew-prefix.sh.
+# Loaded before the other topics' path.zsh (alphabetical), so they can use
+# $HOMEBREW_PREFIX without calling brew.
+source "$DOTFILES/homebrew/brew-prefix.sh"
+dotfiles_brew_shellenv

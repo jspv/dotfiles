@@ -72,15 +72,17 @@ fi
 # Install homebrew (its install.sh self-guards on non-macOS)
 "$DOTFILES/homebrew/install.sh" 2>&1
 
-# Upgrade homebrew if available (check actual binary, not ~/bin wrapper)
-if [[ -x /opt/homebrew/bin/brew || -x /usr/local/bin/brew ]]; then
+# Upgrade homebrew if available (finds /opt/homebrew, /usr/local or ~/homebrew)
+. "$DOTFILES/homebrew/brew-prefix.sh"
+if dotfiles_brew_shellenv; then
+  # Go through the wrapper so pyenv shims are stripped from PATH
   echo "› brew update"
-  brew update
+  "$DOTFILES/bin/brew" update
 
   # Install packages from Brewfile
   if [[ -f "$dotfilesDirectory/homebrew/Brewfile" ]]; then
     echo "› brew bundle"
-    brew bundle --file="$dotfilesDirectory/homebrew/Brewfile"
+    "$DOTFILES/bin/brew" bundle --file="$dotfilesDirectory/homebrew/Brewfile"
   fi
 fi
 
