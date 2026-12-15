@@ -12,14 +12,33 @@ dotfilesDirectory="$(cd "$( dirname "$parentDirectory" )" && pwd -P)"
 
 export DOTFILES_NO_NET=0
 
-# A per-machine ~/.Brewfile.local replaces the shared Brewfile (both for
-# `brew bundle` and for --dump). Use it on machines that can't use the full
-# set, e.g. a per-user ~/homebrew where most formulae compile from source.
-if [[ -f "$HOME/.Brewfile.local" ]]; then
-	brewfile="$HOME/.Brewfile.local"
-else
-	brewfile="$dotfilesDirectory/homebrew/Brewfile"
-fi
+. "$dotfilesDirectory/homebrew/brew-prefix.sh"
+
+# Pick the Brewfile for this machine (sets $brewfile, used by bundle and --dump):
+#   1. ~/.Brewfile.local          per-machine override
+#   2. homebrew/Brewfile.per-user Homebrew outside /opt/homebrew or /usr/local:
+#                                 bottles don't relocate there, so nearly
+#                                 everything compiles; this set stays small.
+#                                 (--dump writes ~/.Brewfile.local instead.)
+#   3. homebrew/Brewfile          everything else
+select_brewfile() {
+	local dumping=${1:-}
+	if [[ -f "$HOME/.Brewfile.local" ]]; then
+		brewfile="$HOME/.Brewfile.local"
+		return
+	fi
+	dotfiles_find_brew || true
+	case "$BREW_PREFIX" in
+		""|/opt/homebrew|/usr/local)
+			brewfile="$dotfilesDirectory/homebrew/Brewfile" ;;
+		*)
+			if [[ -n "$dumping" ]]; then
+				brewfile="$HOME/.Brewfile.local"
+			else
+				brewfile="$dotfilesDirectory/homebrew/Brewfile.per-user"
+			fi ;;
+	esac
+}
 
 displayUsageAndExit() {
 	echo "dot -- dotfiles management"
@@ -29,7 +48,7 @@ displayUsageAndExit() {
 	echo "Options:"
 	echo "  -e, --edit    Open dotfiles directory for editing"
 	echo "  -d, --dump    Dump current Homebrew packages to Brewfile"
-	echo "                (~/.Brewfile.local instead, if it exists)"
+	echo "                (~/.Brewfile.local if it exists or Homebrew is per-user)"
 	echo "  --no-net      Skip network-dependent steps"
 	echo "  -h, --help    Show this help message and exit"
 	exit
@@ -45,6 +64,7 @@ while test $# -gt 0; do
 			exit
 			;;
 		"-d"|"--dump")
+			select_brewfile dump
 			echo "› Dumping Homebrew packages to $brewfile"
 			brew bundle dump --file="$brewfile" --force --no-vscode
 			echo "  Updated $brewfile"
@@ -83,8 +103,8 @@ fi
 "$DOTFILES/homebrew/install.sh" 2>&1
 
 # Upgrade homebrew if available (finds /opt/homebrew, /usr/local or ~/homebrew)
-. "$DOTFILES/homebrew/brew-prefix.sh"
 if dotfiles_brew_shellenv; then
+  select_brewfile
   # Go through the wrapper so pyenv shims are stripped from PATH
   echo "› brew update"
   "$DOTFILES/bin/brew" update

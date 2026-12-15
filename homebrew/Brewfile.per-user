@@ -1,0 +1,23 @@
+# Brewfile for a per-user Homebrew (e.g. ~/homebrew, no admin rights).
+#
+# bin/dot uses this instead of Brewfile when Homebrew is not in
+# /opt/homebrew or /usr/local. Prebuilt bottles only relocate to prefixes
+# of <= 13 characters, so every formula here compiles from source: keep
+# formulae to small ones the dotfiles need. Casks are prebuilt apps and
+# install to ~/Applications. Override per machine with ~/.Brewfile.local.
+#
+# Heavy tools are better installed without Homebrew on such machines:
+# Python via uv, Rust via rustup, Node via fnm/nvm, a JDK unpacked into
+# ~/Library/Java/JavaVirtualMachines, other CLI tools via `pixi global`.
+
+# Used by the dotfiles
+brew "jq"              # Claude Code status line
+brew "diff-so-fancy"   # git pager (gitconfig)
+brew "fortune"         # login greeting
+brew "cowsay"          # login greeting
+
+# Apps and fonts (no compiling)
+cask "font-meslo-lg-nerd-font"
+cask "codex"
+cask "monitorcontrol"
+cask "podman-desktop" unless (File.exist?("/Applications/Podman Desktop.app") || File.exist?(File.expand_path("~/Applications/Podman Desktop.app"))) && !Dir.exist?("#{ENV.fetch("HOMEBREW_PREFIX", "")}/Caskroom/podman-desktop")
