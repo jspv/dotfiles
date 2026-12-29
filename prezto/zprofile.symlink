@@ -67,10 +67,25 @@ fi
 # Use for: hostname-based pokemonsay, extra PATH entries, env var overrides
 [[ -f ~/.zprofile.local ]] && source ~/.zprofile.local
 
+# Ensure Homebrew is on PATH before the greeting runs. The greeting shells out
+# to cowsay/cowthink (Homebrew formulas). On machines where Homebrew lives in a
+# non-default location — e.g. a per-user ~/homebrew not registered in
+# /etc/paths.d — /etc/zprofile's path_helper won't have added it yet, so
+# cowthink fails with "command not found". Sourcing brew shellenv here fixes
+# that. On a standard install this is a harmless no-op: brew is already on PATH
+# and the later `typeset -gU path` in system/path.zsh dedupes any repeats.
+# Uses $HOME/.dotfiles, not $DOTFILES — the latter isn't exported until .zshrc.
+if [[ -o INTERACTIVE && -t 2 && -f "$HOME/.dotfiles/homebrew/brew-prefix.sh" ]]; then
+  source "$HOME/.dotfiles/homebrew/brew-prefix.sh"
+  dotfiles_brew_shellenv
+fi
+
 # Login greeting — uses $pokemon if set by .zprofile.local, else defaults to Gengar.
 # Runs before zshrc so it appears before p10k instant prompt.
+# The -t flag makes pokemonsay shell out to cowthink (a Homebrew formula), so
+# require it too — otherwise the greeting prints "cowthink: command not found".
 if [[ -o INTERACTIVE && -t 2 ]]; then
-  if (( $+commands[pokemonsay] )); then
+  if (( $+commands[pokemonsay] && $+commands[cowthink] )); then
     pokemonsay --fortune -n -t -p ${pokemon:-Gengar}
     print
   fi
